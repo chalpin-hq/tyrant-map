@@ -209,9 +209,14 @@ t.addEventListener('pointerdown',e=>{if(!pt.size)moved=0;pt.set(e.pointerId,at(e
 addEventListener('pointermove',e=>{const o=pt.get(e.pointerId);if(!o)return;const n=at(e),k=pt.size;x-=(n[0]-o[0])/z/k;y-=(n[1]-o[1])/z/k;moved+=Math.hypot(n[0]-o[0],n[1]-o[1]);pt.set(e.pointerId,n);
 if(k===2){const[a,b]=[...pt.values()],l=Math.hypot(a[0]-b[0],a[1]-b[1]);if(last)zoom(l/last,(a[0]+b[0])/2,(a[1]+b[1])/2);last=l}draw()});
 for(const v of['pointerup','pointercancel'])addEventListener(v,e=>{pt.delete(e.pointerId);last=0});
-t.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),...at(e))},{passive:false});
+// Two-finger scroll moves the map; trackpad pinch (or Ctrl/Cmd + wheel) zooms.
+t.addEventListener('wheel',e=>{e.preventDefault();const u=e.deltaMode===1?20:e.deltaMode===2?t.clientHeight:1;let dx=e.deltaX*u,dy=e.deltaY*u;
+if(e.ctrlKey||e.metaKey)return zoom(Math.exp(-Math.max(-25,Math.min(25,dy))*.01),...at(e));
+if(e.shiftKey&&!dx){dx=dy;dy=0}x+=dx/z;y+=dy/z;draw()},{passive:false});
+// Safari on Mac sends trackpad pinches as gesture events.
+let gs=1;t.addEventListener('gesturechange',e=>{e.preventDefault();if(!pt.size)zoom(e.scale/gs,...at(e));gs=e.scale});
 t.addEventListener('click',e=>{if(moved>8)return;if(e.target.dataset.x){x=+e.target.dataset.x;y=+e.target.dataset.y;z=innerWidth<700?.4:.5;draw()}else if(z<.2){const[a,b]=at(e);zoom(.45/z,a,b)}});
-t.addEventListener('gesturestart',e=>e.preventDefault());
+t.addEventListener('gesturestart',e=>{e.preventDefault();gs=1});
 const $=(i,f)=>document.getElementById(i).addEventListener('click',f);
 $('s',home);$('w',()=>{x=W/2;y=H/2;z=fit()*.98;draw()});$('i',()=>zoom(1.4));$('o',()=>zoom(.7));
 addEventListener('keydown',e=>{const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(m){x+=m[0]*120/z;y+=m[1]*120/z;draw()}else if(e.key==='+'||e.key==='=')zoom(1.3);else if(e.key==='-')zoom(.77)});
